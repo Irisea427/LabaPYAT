@@ -1,11 +1,10 @@
-﻿using LabaPYAT;
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Numerics;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -34,13 +33,23 @@ namespace LabaPYAT
         private List<MediaPlayer> activeSoundPlayers = new List<MediaPlayer>();
         private readonly ISaveList<CPlayerState> playerSaver = new PlayerSaver();
 
-        // Мем
+        // Мем-кнопка
         private DispatcherTimer memeTimer;
+        private int memeGeneration = 0;
         private List<string> memeQueue = new List<string>();
         private const double MemeSoundMinRate = 0.65;
         private const double MemeSoundMaxRate = 1.55;
         private readonly List<System.Media.SoundPlayer> memeSoundPlayers = new List<System.Media.SoundPlayer>();
         private readonly List<MemoryStream> memeSoundStreams = new List<MemoryStream>();
+
+        // Карусель мемов
+        private DispatcherTimer? carouselTimer;
+        private List<BitmapImage> carouselImages = new List<BitmapImage>();
+        private int carouselNextIndex = 0;
+        private const double CarouselTileSize = 100;
+        private const double CarouselTileMargin = 5;
+        private const double CarouselItemWidth = CarouselTileSize + 2 * CarouselTileMargin;
+        private const int CarouselVisibleCount = 4;
 
         public MainWindow()
         {
@@ -49,18 +58,22 @@ namespace LabaPYAT
             gameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             gameTimer.Tick += GameTimer_Tick;
 
-            memeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            memeTimer = new DispatcherTimer();
             memeTimer.Tick += MemeTimer_Tick;
 
-            // === Лаба 5: создаём контроллер и подписываемся на события ===
+            // Лаба 5: контроллер + подписка на события
             controller = new CController(new Size(220, 200));
-
             controller.addObject += AddObjectInScene;
             controller.removeObject += RemoveObjectFromScene;
             controller.removeObject += LogMessageHandler;
             controller.LogMessage += LogMessageHandler;
             controller.EnemySpawned += OnEnemySpawned;
             controller.EnemyDamaged += OnEnemyDamaged;
+
+            Loaded += (_, _) =>
+                Dispatcher.BeginInvoke(new Action(InitMemeCarousel), DispatcherPriority.Loaded);
+
+            Closed += (_, _) => { try { carouselTimer?.Stop(); } catch { } };
         }
 
         // ---------- Обработчики событий (Лаба 5) ----------
@@ -79,7 +92,7 @@ namespace LabaPYAT
         {
             if (string.IsNullOrEmpty(e.Msg)) return;
             MessageLog.Items.Insert(0, e.Msg);
-            while (MessageLog.Items.Count > 50) MessageLog.Items.RemoveAt(50);
+            while (MessageLog.Items.Count > 20) MessageLog.Items.RemoveAt(20);
         }
 
         public void OnEnemySpawned(object sender, CEnemyEventArgs e)
@@ -253,7 +266,7 @@ namespace LabaPYAT
             activeSoundPlayers.Remove(mp);
         }
 
-        // ---------- Мем ----------
+        // ---------- Мем-кнопка ----------
 
         private void MemeButton_Click(object sender, RoutedEventArgs e)
         {
@@ -273,17 +286,51 @@ namespace LabaPYAT
                 return;
             }
 
+            // Отменяем любую текущую анимацию затухания от прошлого клика
+            memeGeneration++;
+            memeTimer.Stop();
+            MemeOverlay.BeginAnimation(UIElement.OpacityProperty, null);
+            MemeOverlay.Opacity = 1.0;
+
             MemeImage.Source = bmp;
             MemeOverlay.Visibility = Visibility.Visible;
-            memeTimer.Stop();
+
+            // «Показ» — случайно 1..2 секунды
+            double stayMs = 1000 + random.NextDouble() * 1000;
+            memeTimer.Interval = TimeSpan.FromMilliseconds(stayMs);
             memeTimer.Start();
         }
 
         private void MemeTimer_Tick(object? sender, EventArgs e)
         {
             memeTimer.Stop();
-            MemeOverlay.Visibility = Visibility.Collapsed;
-            MemeImage.Source = null;
+
+            int gen = memeGeneration;
+
+            // «Затухание» — случайно 0.6..1.2 секунды
+            double fadeSec = 0.6 + random.NextDouble() * 0.6;
+
+            var fade = new DoubleAnimation
+            {
+                From = 1.0,
+                To = 0.0,
+                Duration = TimeSpan.FromSeconds(fadeSec),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            };
+
+            fade.Completed += (_, _) =>
+            {
+                if (gen != memeGeneration) return;
+                try
+                {
+                    MemeOverlay.Visibility = Visibility.Collapsed;
+                    MemeOverlay.Opacity = 1.0;
+                    MemeImage.Source = null;
+                }
+                catch { }
+            };
+
+            MemeOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
         }
 
         private void PlayMemeSound()
@@ -350,35 +397,225 @@ namespace LabaPYAT
         {
             if (memeQueue.Count == 0)
             {
-                string? folder = FindMemeFolder();
-                if (folder == null) return null;
-
-                var files = Directory.GetFiles(folder).Where(IsImageFile).ToList();
+                var files = FindMemeFiles();
                 if (files.Count == 0) return null;
-
                 Shuffle(files);
                 memeQueue = files;
             }
-
             string next = memeQueue[0];
             memeQueue.RemoveAt(0);
             return next;
         }
 
-        private string? FindMemeFolder()
+        // ---------- Карусель мемов ----------
+
+        private void CarouselHostGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            string[] candidates =
+            // Если окно развернули на весь экран, досыпаем мемы, чтобы не было пустоты
+            EnsureCarouselFilled();
+        }
+
+        private void EnsureCarouselFilled()
+        {
+            if (carouselImages.Count <= 1) return;
+
+            double availableWidth = 600; // на случай, если ActualWidth ещё не посчитался
+            if (CarouselHostGrid != null && CarouselHostGrid.ActualWidth > 0)
+                availableWidth = CarouselHostGrid.ActualWidth;
+
+            // +2 плитки сверху, чтобы точно заполнить край
+            int neededCount = (int)Math.Ceiling(availableWidth / CarouselItemWidth) + 2;
+
+            while (CarouselStrip.Children.Count < neededCount)
             {
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Meme"),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "Meme"),
-                Path.Combine(Directory.GetCurrentDirectory(), "Meme")
-            };
-            foreach (var c in candidates)
-            {
-                string full = Path.GetFullPath(c);
-                if (Directory.Exists(full)) return full;
+                AddNextCarouselItem();
             }
-            return null;
+        }
+
+        private void InitMemeCarousel()
+        {
+            try
+            {
+                CarouselStrip.Children.Clear();
+                carouselImages.Clear();
+                carouselNextIndex = 0;
+
+                var files = FindMemeFiles();
+                if (files.Count == 0)
+                {
+                    CarouselStatus.Text = "Папка Meme не найдена или в ней нет картинок";
+                    CarouselStatus.Visibility = Visibility.Visible;
+                    return;
+                }
+
+                CarouselStatus.Text = $"Загрузка мемов ({files.Count})…";
+                CarouselStatus.Visibility = Visibility.Visible;
+
+                double dpiScale = 1.0;
+                try
+                {
+                    var src = PresentationSource.FromVisual(this);
+                    if (src?.CompositionTarget != null)
+                        dpiScale = src.CompositionTarget.TransformToDevice.M11;
+                }
+                catch { }
+                int decodeWidth = (int)Math.Ceiling(CarouselTileSize * dpiScale) + 16;
+                if (decodeWidth < 112) decodeWidth = 112;
+
+                var thumbs = new BitmapImage?[files.Count];
+                var opts = new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
+                };
+                Parallel.For(0, files.Count, opts, i =>
+                {
+                    thumbs[i] = TryLoadThumbnail(files[i], decodeWidth);
+                });
+
+                foreach (var bmp in thumbs)
+                    if (bmp != null) carouselImages.Add(bmp);
+
+                if (carouselImages.Count == 0)
+                {
+                    CarouselStatus.Text = "Не удалось загрузить ни одной картинки из Meme";
+                    CarouselStatus.Visibility = Visibility.Visible;
+                    return;
+                }
+
+                CarouselStatus.Visibility = Visibility.Collapsed;
+
+                // Заполняем стартовый набор
+                EnsureCarouselFilled();
+
+                if (carouselImages.Count <= 1)
+                    return;
+
+                carouselTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+                carouselTimer.Tick += (_, _) => SlideCarousel();
+                carouselTimer.Start();
+            }
+            catch
+            {
+                try
+                {
+                    CarouselStatus.Text = "Карусель не смогла загрузиться";
+                    CarouselStatus.Visibility = Visibility.Visible;
+                }
+                catch { }
+            }
+        }
+
+        private void AddNextCarouselItem()
+        {
+            if (carouselImages.Count == 0) return;
+
+            var bmp = carouselImages[carouselNextIndex % carouselImages.Count];
+            carouselNextIndex++;
+
+            var img = new Image
+            {
+                Source = bmp,
+                Width = CarouselTileSize,
+                Height = CarouselTileSize,
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                SnapsToDevicePixels = true,
+            };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+
+            var border = new Border
+            {
+                Child = img,
+                Width = CarouselTileSize,
+                Height = CarouselTileSize,
+                Margin = new Thickness(CarouselTileMargin, 0, CarouselTileMargin, 0),
+                ClipToBounds = true,
+                Background = Brushes.Black,
+                CornerRadius = new CornerRadius(4),
+            };
+            CarouselStrip.Children.Add(border);
+        }
+
+        private void SlideCarousel()
+        {
+            if (CarouselStrip.Children.Count == 0) return;
+            if (carouselImages.Count <= 1) return;
+
+            var anim = new DoubleAnimation
+            {
+                From = 0,
+                To = -CarouselItemWidth,
+                Duration = TimeSpan.FromMilliseconds(400),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+            };
+            anim.Completed += (_, _) =>
+            {
+                try
+                {
+                    if (CarouselStrip.Children.Count > 0)
+                        CarouselStrip.Children.RemoveAt(0);
+                    AddNextCarouselItem();
+
+                    // После добавления проверяем, не развернули ли окно ещё шире
+                    EnsureCarouselFilled();
+
+                    CarouselTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                    CarouselTransform.X = 0;
+                }
+                catch { }
+            };
+            CarouselTransform.BeginAnimation(TranslateTransform.XProperty, anim);
+        }
+
+        // ---------- Поиск мемов ----------
+
+        private List<string> FindMemeFiles()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+
+                string[] folders =
+                {
+                    Path.Combine(baseDir, "Meme"),
+                    Path.Combine(baseDir, "..", "..", "..", "Meme"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "Meme"),
+                };
+                foreach (var folder in folders)
+                {
+                    string full;
+                    try { full = Path.GetFullPath(folder); } catch { continue; }
+                    if (!Directory.Exists(full)) continue;
+
+                    var files = Directory.GetFiles(full)
+                        .Where(IsImageFile)
+                        .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                    if (files.Count > 0) return files;
+                }
+
+                string[] roots =
+                {
+                    Path.Combine(baseDir, "..", "..", ".."),
+                    baseDir,
+                };
+                foreach (var root in roots)
+                {
+                    string full;
+                    try { full = Path.GetFullPath(root); } catch { continue; }
+                    if (!Directory.Exists(full)) continue;
+
+                    var files = Directory.GetFiles(full)
+                        .Where(IsImageFile)
+                        .Where(f => Path.GetFileName(f).ToLowerInvariant().StartsWith("mem"))
+                        .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                    if (files.Count > 0) return files;
+                }
+            }
+            catch { }
+
+            return new List<string>();
         }
 
         private void Shuffle<T>(IList<T> list)
@@ -411,6 +648,34 @@ namespace LabaPYAT
         private static BitmapImage? TryLoadBitmap(string path)
         {
             try { return LoadBitmap(path); } catch { return null; }
+        }
+
+        private static BitmapImage? TryLoadThumbnail(string path, int decodePixelWidth)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = decodePixelWidth;
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch { }
+
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch { return null; }
         }
 
         // ---------- Апгрейды и сохранение ----------

@@ -1,7 +1,7 @@
 ﻿<Window x:Class="LabaPYAT.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Кликер + Редактор (Лаба 5)" Height="900" Width="1180"
+        Title="Мем-кликер" Height="900" Width="1180"
         Background="#fac0ce" FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
@@ -42,7 +42,7 @@
 
             <!-- ИГРОВАЯ ПАНЕЛЬ -->
             <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#c27461" BorderThickness="2"
-                    Padding="10" Margin="0 0 0 8" Height="420">
+                    Padding="10" Margin="0 0 0 8" Height="470">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -119,9 +119,43 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <ListBox Grid.Row="2" Name="MessageLog" Height="90" Margin="0 6 0 0"
-                                 FontSize="11" Background="#F8FAFD" Foreground="#1E2430"
-                                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        <!-- ЛОГ (слева, узкий) + КАРУСЕЛЬ (справа) -->
+                        <Grid Grid.Row="2" Margin="0 8 0 0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="240"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ListBox Grid.Column="0" Name="MessageLog"
+                                     Height="110"
+                                     FontSize="10" Background="#F8FAFD" Foreground="#1E2430"
+                                     BorderBrush="#D7DCE5"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"
+                                                   Margin="2 0 0 0"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Border Grid.Column="2"
+                                    Background="#1E2430" BorderBrush="#c27461" BorderThickness="1"
+                                    Height="110" ClipToBounds="True">
+                                <Grid Name="CarouselHostGrid" ClipToBounds="True" SizeChanged="CarouselHostGrid_SizeChanged">
+                                    <StackPanel Name="CarouselStrip" Orientation="Horizontal"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <StackPanel.RenderTransform>
+                                            <TranslateTransform x:Name="CarouselTransform" X="0" Y="0"/>
+                                        </StackPanel.RenderTransform>
+                                    </StackPanel>
+                                    <TextBlock Name="CarouselStatus" Text="Загрузка карусели…"
+                                               Foreground="White" FontStyle="Italic" FontSize="11"
+                                               VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
                     </Grid>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20 0 0 0" Width="220">

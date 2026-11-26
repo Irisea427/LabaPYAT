@@ -1,0 +1,10 @@
+{
+  "Gold": "175",
+  "Damage": "10",
+  "UpgradeCost": "100",
+  "Level": 1,
+  "CooldownUpgradeCost": "337",
+  "CooldownDuration": 0.4,
+  "StageLevel": 0,
+  "SpheresCollected": 14
+}

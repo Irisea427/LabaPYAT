@@ -1,12 +1,304 @@
 ﻿<Window x:Class="LabaPYAT.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:LabaPYAT"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Кликер + Редактор (Лаба 5)" Height="900" Width="1180"
+        Background="#fac0ce" FontFamily="Segoe UI" FontSize="13">
 
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#50c27461"/>
+            <Setter Property="Foreground" Value="#1E2430"/>
+            <Setter Property="BorderBrush" Value="#c27461"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="6 4"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Padding" Value="6 4"/>
+            <Setter Property="Margin" Value="0 0 0 4"/>
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="#80FFFFFF"/>
+            <Setter Property="Foreground" Value="#1E2430"/>
+            <Setter Property="BorderBrush" Value="#80D7DCE5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#80FFFFFF"/>
+            <Setter Property="Foreground" Value="#2A3140"/>
+            <Setter Property="BorderBrush" Value="#80D7DCE5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10 6"/>
+            <Setter Property="Margin" Value="0 3 0 0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid Margin="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ИГРОВАЯ ПАНЕЛЬ -->
+            <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#c27461" BorderThickness="2"
+                    Padding="10" Margin="0 0 0 8" Height="420">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Button Name="MemeButton" Content="Хочу мем"
+                                Click="MemeButton_Click"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Background="#c27461" Foreground="#FFFFFF"
+                                BorderBrush="#c27461" Padding="10 6" Margin="0"/>
+
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Name="EnemyNameAboveIcon" Text="Нажми «Начать игру»"
+                                       FontWeight="Bold" FontSize="14" Foreground="#a6263b"
+                                       HorizontalAlignment="Center" Margin="0 0 0 6"/>
+                            <Grid Width="220" Height="200">
+                                <Button Name="EnemyClickButton" Click="EnemyClickButton_Click"
+                                        Padding="0" Background="#EEF2F8" BorderBrush="#c27461"
+                                        RenderTransformOrigin="0.5,0.5">
+                                    <Button.RenderTransform>
+                                        <ScaleTransform/>
+                                    </Button.RenderTransform>
+                                    <Image Name="EnemyImage" Stretch="Uniform"/>
+                                </Button>
+                                <Canvas Name="BonusCanvas"
+                                        MouseLeftButtonDown="BonusCanvas_MouseLeftButtonDown"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" Margin="0 10 0 0">
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="HP" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="EnemyHealthText" Text="-"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="Награда" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="EnemyRewardText" Text="-"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="Золото" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="GoldText" Text="0"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="Урон" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="DamageText" Text="10"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="Уровень" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="LevelText" Text="1"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="Перезарядка" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="CooldownText" Text="готово"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Margin="14 0">
+                                <TextBlock Text="Сферы" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                <TextBlock Name="SpheresText" Text="0"
+                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ListBox Grid.Row="2" Name="MessageLog" Height="90" Margin="0 6 0 0"
+                                 FontSize="11" Background="#F8FAFD" Foreground="#1E2430"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20 0 0 0" Width="220">
+                        <TextBlock Name="UpgradeCostText" Text="Улучшить урон: 100"
+                                   HorizontalAlignment="Center" Foreground="#1E2430" Margin="0 0 0 4"/>
+                        <Button Name="UpgradeButton" Content="Улучшить урон"
+                                Click="UpgradeButton_Click"
+                                Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
+
+                        <TextBlock Name="CooldownUpgradeCostText" Text="Улучшить перезарядку: 150"
+                                   HorizontalAlignment="Center" Foreground="#1E2430" Margin="0 8 0 4"/>
+                        <Button Name="CooldownUpgradeButton" Content="Улучшить перезарядку"
+                                Click="CooldownUpgradeButton_Click"
+                                Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
+
+                        <Button Name="StartGameButton" Content="Начать игру"
+                                Click="StartGameButton_Click"
+                                Foreground="#c27461" Margin="0 8 0 0"/>
+
+                        <Button Name="SaveProgressButton" Content="Сохранить прогресс"
+                                Click="SaveProgressButton_Click"
+                                Foreground="#c27461"/>
+                        <Button Name="LoadProgressButton" Content="Загрузить прогресс"
+                                Click="LoadProgressButton_Click"
+                                Foreground="#c27461"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- РЕДАКТОР -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4*"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12*"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="4*"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0">
+                    <Border Background="#EEF2F8"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Список противников" FontWeight="Bold"
+                                   Background="#c27461" Foreground="#FFFFFF"/>
+                        <Button DockPanel.Dock="Bottom" Background="#c27461" Foreground="#FFFFFF"
+                                BorderBrush="#c27461" Content="Удалить"
+                                Name="RemoveButton" Click="RemoveButton_Click"/>
+                        <ListBox Name="EnemiesListBox" SelectionChanged="EnemiesListBox_SelectionChanged"/>
+                    </DockPanel>
+                </Grid>
+
+                <Grid Grid.Column="2">
+                    <Border Background="#F8FAFD"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="Редактор противников"
+                                       FontWeight="Bold" Margin="0 0 0 4"
+                                       Background="#c27461" Foreground="#FFFFFF"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Тип" Foreground="#a6263b"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="Имя" Foreground="#a6263b"/>
+                            <ComboBox Grid.Row="2" Grid.Column="0" Name="TypeComboBox"
+                                      SelectionChanged="TypeComboBox_SelectionChanged">
+                                <ComboBoxItem Content="Обычный"/>
+                                <ComboBoxItem Content="Бронированный"/>
+                                <ComboBoxItem Content="Укорачивающийся"/>
+                                <ComboBoxItem Content="Лечащийся"/>
+                            </ComboBox>
+                            <TextBox Grid.Row="2" Grid.Column="2" Name="NameBox"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Иконка" Foreground="#a6263b"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="Базовое HP" Foreground="#a6263b"/>
+                            <TextBox Grid.Row="4" Grid.Column="0" Name="IconNameBox" IsReadOnly="True"/>
+                            <TextBox Grid.Row="4" Grid.Column="2" Name="BaseLifeBox"/>
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Базовое золото" Foreground="#a6263b"/>
+                            <TextBlock Grid.Row="5" Grid.Column="2" Text="Модификатор HP" Foreground="#a6263b"/>
+                            <TextBox Grid.Row="6" Grid.Column="0" Name="BaseGoldBox"/>
+                            <TextBox Grid.Row="6" Grid.Column="2" Name="LifeModBox"/>
+
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Модификатор золота" Foreground="#a6263b"/>
+                            <TextBlock Grid.Row="7" Grid.Column="2" Text="Шанс появления" Foreground="#a6263b"/>
+                            <TextBox Grid.Row="8" Grid.Column="0" Name="GoldModBox"/>
+                            <TextBox Grid.Row="8" Grid.Column="2" Name="SpawnBox"/>
+
+                            <StackPanel Grid.Row="9" Grid.ColumnSpan="3" Name="ArmorGroup" Visibility="Collapsed">
+                                <TextBlock Text="Броня (0-100)" Foreground="#a6263b"/>
+                                <TextBox Name="ArmorBox"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="10" Grid.ColumnSpan="3" Name="ShrinkGroup" Visibility="Collapsed">
+                                <TextBlock Text="Скорость усадки (% от HP за удар)" Foreground="#a6263b"/>
+                                <TextBox Name="ShrinkRateBox"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="11" Grid.ColumnSpan="3" Name="HealGroup" Visibility="Collapsed">
+                                <TextBlock Text="Шанс лечения (0-1)" Foreground="#a6263b"/>
+                                <TextBox Name="HealChanceBox"/>
+                                <TextBlock Text="Процент лечения от урона (0-1)" Foreground="#a6263b"/>
+                                <TextBox Name="HealPercentBox"/>
+                            </StackPanel>
+
+                            <Border Grid.Row="12" Grid.ColumnSpan="3"
+                                    Background="#FFFFFF" BorderBrush="#D7DCE5" BorderThickness="1"
+                                    Height="80" Margin="0 8 0 0">
+                                <Image Name="MainEnemyIcon" Stretch="Uniform" Margin="6"/>
+                            </Border>
+
+                            <Grid Grid.Row="13" Grid.ColumnSpan="3" Margin="0 6 0 0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Content="Добавить" Name="AddButton" Click="AddButton_Click"
+                                        Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
+                                <Button Grid.Column="2" Content="Изменить" Name="EditButton" Click="EditButton_Click"
+                                        Foreground="#c27461"/>
+                                <Button Grid.Column="4" Content="Сохранить" Name="SaveButton" Click="SaveButton_Click"
+                                        Foreground="#c27461"/>
+                                <Button Grid.Column="6" Content="Загрузить" Name="LoadButton" Click="LoadButton_Click"
+                                        Foreground="#c27461"/>
+                                <Button Grid.Column="8" Content="Спрайты" Name="LoadIconsButton" Click="LoadIconsButton_Click"
+                                        Foreground="#c27461"/>
+                            </Grid>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid Grid.Column="4">
+                    <Border Background="#EEF2F8"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Иконки" FontWeight="Bold"
+                                   Background="#c27461" Foreground="#FFFFFF"/>
+                        <ListBox Name="IconsListBox" SelectionChanged="IconsListBox_SelectionChanged"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <Grid Name="MemeOverlay" Background="#000000" Visibility="Collapsed" Panel.ZIndex="100">
+            <Image Name="MemeImage" Stretch="Uniform"/>
+        </Grid>
     </Grid>
 </Window>

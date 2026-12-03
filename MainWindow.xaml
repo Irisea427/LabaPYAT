@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Мем-кликер" Height="900" Width="1180"
-        Background="#fac0ce" FontFamily="Segoe UI" FontSize="13">
+        Background="#fce4ec" FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
         <Style TargetType="TextBox">
@@ -34,183 +34,236 @@
     </Window.Resources>
 
     <Grid>
-        <Grid Margin="8">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+        <!-- Увеличили высоту до 980, чтобы нижние кнопки редактора не обрезались -->
+        <Viewbox Stretch="Uniform">
+            <Grid Margin="8" Width="1160" Height="980">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
 
-            <!-- ИГРОВАЯ ПАНЕЛЬ -->
-            <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#c27461" BorderThickness="2"
-                    Padding="10" Margin="0 0 0 8" Height="470">
-                <Grid>
+                <!-- ИГРОВАЯ ПАНЕЛЬ -->
+                <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#c27461" BorderThickness="2"
+                        Padding="10" Margin="0 0 0 8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Верхняя панель: кнопки и видео -->
+                            <Grid Grid.Row="0" VerticalAlignment="Top" Margin="0 0 0 10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Orientation="Vertical"
+                                            HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Name="MemeButton" Content="Хочу мем"
+                                                Click="MemeButton_Click"
+                                                Background="#c27461" Foreground="#FFFFFF"
+                                                BorderBrush="#c27461" Padding="10 6" Margin="0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0 6 0 0">
+                                        <Button Name="RouletteButton" Content="🎰 ЛУДКА" Click="RouletteButton_Click"
+                                                Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"
+                                                Margin="0 0 6 0"/>
+                                        <Button Name="SubwayButton" Content="🎮 Сабвей" Click="SubwayButton_Click"
+                                                Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Видео -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"
+                                            HorizontalAlignment="Right" Margin="0,0,20,0">
+                                    <Border BorderBrush="#c27461" BorderThickness="2" Width="240" Height="180"
+                                            CornerRadius="4" Margin="0 0 8 0" ClipToBounds="True" Background="Black">
+                                        <Viewbox Stretch="Uniform">
+                                            <!-- Звук выключен по умолчанию -->
+                                            <MediaElement x:Name="BgVideo"
+                                                          Width="240" Height="180"
+                                                          LoadedBehavior="Manual"
+                                                          UnloadedBehavior="Stop"
+                                                          Stretch="Uniform"
+                                                          IsMuted="True"
+                                                          MediaEnded="BgVideo_MediaEnded"/>
+                                        </Viewbox>
+                                    </Border>
+
+                                    <StackPanel VerticalAlignment="Center">
+                                        <!-- Кнопка показывает, что звук выключен -->
+                                        <Button x:Name="MuteBtn" Content="🔇" Click="MuteBtn_Click"
+                                                Padding="6 2" Margin="0 0 0 4" Width="32"
+                                                ToolTip="Включить/выключить звук видео"/>
+                                        <Button Content="⏭" Click="NextVideoBtn_Click"
+                                                Padding="6 2" Width="32"
+                                                ToolTip="Следующее видео"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Враг -->
+                            <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0 10 0 10">
+                                <TextBlock Name="EnemyNameAboveIcon" Text="Нажми «Начать игру»"
+                                           FontWeight="Bold" FontSize="14" Foreground="#a6263b"
+                                           HorizontalAlignment="Center" Margin="0 0 0 6"/>
+                                <Grid Width="220" Height="200">
+                                    <Button Name="EnemyClickButton" Click="EnemyClickButton_Click"
+                                            Padding="0" Background="#EEF2F8" BorderBrush="#c27461"
+                                            RenderTransformOrigin="0.5,0.5">
+                                        <Button.RenderTransform>
+                                            <ScaleTransform/>
+                                        </Button.RenderTransform>
+                                        <Image Name="EnemyImage" Stretch="Uniform"/>
+                                    </Button>
+                                    <Canvas Name="BonusCanvas"
+                                            MouseLeftButtonDown="BonusCanvas_MouseLeftButtonDown"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Статистика -->
+                            <StackPanel Grid.Row="2" Orientation="Horizontal"
+                                        HorizontalAlignment="Center" Margin="0 0 0 10">
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="HP" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="EnemyHealthText" Text="-"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="Награда" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="EnemyRewardText" Text="-"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="Золото" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="GoldText" Text="0"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="Урон" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="DamageText" Text="10"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="Уровень" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="LevelText" Text="1"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="Перезарядка" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="CooldownText" Text="готово"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Margin="14 0">
+                                    <TextBlock Text="Сферы" Foreground="#a6263b" HorizontalAlignment="Center"/>
+                                    <TextBlock Name="SpheresText" Text="0"
+                                               FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- ЛОГ + КАРУСЕЛЬ -->
+                            <Grid Grid.Row="3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="240"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <ListBox Grid.Column="0" Name="MessageLog"
+                                         Height="110"
+                                         FontSize="10" Background="#F8FAFD" Foreground="#1E2430"
+                                         BorderBrush="#D7DCE5"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap"
+                                                       Margin="2 0 0 0"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <Border Grid.Column="2"
+                                        Background="#1E2430" BorderBrush="#c27461" BorderThickness="1"
+                                        Height="110" ClipToBounds="True">
+                                    <Grid Name="CarouselHostGrid" ClipToBounds="True"
+                                          SizeChanged="CarouselHostGrid_SizeChanged">
+                                        <StackPanel Name="CarouselStrip" Orientation="Horizontal"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <StackPanel.RenderTransform>
+                                                <TranslateTransform x:Name="CarouselTransform" X="0" Y="0"/>
+                                            </StackPanel.RenderTransform>
+                                        </StackPanel>
+                                        <TextBlock Name="CarouselStatus" Text="Загрузка карусели…"
+                                                   Foreground="White" FontStyle="Italic" FontSize="11"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Правая колонка: улучшения -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20 0 0 0" Width="220">
+                            <TextBlock Name="UpgradeCostText" Text="Улучшить урон: 100"
+                                       HorizontalAlignment="Center" Foreground="#1E2430" Margin="0 0 0 4"/>
+                            <Button Name="UpgradeButton" Content="Улучшить урон"
+                                    Click="UpgradeButton_Click"
+                                    Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
+
+                            <TextBlock Name="CooldownUpgradeCostText" Text="Улучшить перезарядку: 150"
+                                       HorizontalAlignment="Center" Foreground="#1E2430" Margin="0 8 0 4"/>
+                            <Button Name="CooldownUpgradeButton" Content="Улучшить перезарядку"
+                                    Click="CooldownUpgradeButton_Click"
+                                    Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
+
+                            <Button Name="StartGameButton" Content="Начать игру"
+                                    Click="StartGameButton_Click"
+                                    Foreground="#c27461" Margin="0 8 0 0"/>
+
+                            <Button Name="SaveProgressButton" Content="Сохранить прогресс"
+                                    Click="SaveProgressButton_Click"
+                                    Foreground="#c27461"/>
+                            <Button Name="LoadProgressButton" Content="Загрузить прогресс"
+                                    Click="LoadProgressButton_Click"
+                                    Foreground="#c27461"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- РЕДАКТОР -->
+                <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="4*"/>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="12*"/>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="4*"/>
                     </Grid.ColumnDefinitions>
 
                     <Grid Grid.Column="0">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <Button Name="MemeButton" Content="Хочу мем"
-                                Click="MemeButton_Click"
-                                HorizontalAlignment="Left" VerticalAlignment="Top"
-                                Background="#c27461" Foreground="#FFFFFF"
-                                BorderBrush="#c27461" Padding="10 6" Margin="0"/>
-
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Name="EnemyNameAboveIcon" Text="Нажми «Начать игру»"
-                                       FontWeight="Bold" FontSize="14" Foreground="#a6263b"
-                                       HorizontalAlignment="Center" Margin="0 0 0 6"/>
-                            <Grid Width="220" Height="200">
-                                <Button Name="EnemyClickButton" Click="EnemyClickButton_Click"
-                                        Padding="0" Background="#EEF2F8" BorderBrush="#c27461"
-                                        RenderTransformOrigin="0.5,0.5">
-                                    <Button.RenderTransform>
-                                        <ScaleTransform/>
-                                    </Button.RenderTransform>
-                                    <Image Name="EnemyImage" Stretch="Uniform"/>
-                                </Button>
-                                <Canvas Name="BonusCanvas"
-                                        MouseLeftButtonDown="BonusCanvas_MouseLeftButtonDown"/>
-                            </Grid>
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="1" Orientation="Horizontal"
-                                    HorizontalAlignment="Center" Margin="0 10 0 0">
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="HP" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="EnemyHealthText" Text="-"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="Награда" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="EnemyRewardText" Text="-"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="Золото" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="GoldText" Text="0"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="Урон" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="DamageText" Text="10"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="Уровень" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="LevelText" Text="1"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="Перезарядка" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="CooldownText" Text="готово"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                            <StackPanel Margin="14 0">
-                                <TextBlock Text="Сферы" Foreground="#a6263b" HorizontalAlignment="Center"/>
-                                <TextBlock Name="SpheresText" Text="0"
-                                           FontWeight="Bold" Foreground="#1E2430" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- ЛОГ (слева, узкий) + КАРУСЕЛЬ (справа) -->
-                        <Grid Grid.Row="2" Margin="0 8 0 0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="240"/>
-                                <ColumnDefinition Width="6"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <ListBox Grid.Column="0" Name="MessageLog"
-                                     Height="110"
-                                     FontSize="10" Background="#F8FAFD" Foreground="#1E2430"
-                                     BorderBrush="#D7DCE5"
-                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"
-                                                   Margin="2 0 0 0"/>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <Border Grid.Column="2"
-                                    Background="#1E2430" BorderBrush="#c27461" BorderThickness="1"
-                                    Height="110" ClipToBounds="True">
-                                <Grid Name="CarouselHostGrid" ClipToBounds="True" SizeChanged="CarouselHostGrid_SizeChanged">
-                                    <StackPanel Name="CarouselStrip" Orientation="Horizontal"
-                                                HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <StackPanel.RenderTransform>
-                                            <TranslateTransform x:Name="CarouselTransform" X="0" Y="0"/>
-                                        </StackPanel.RenderTransform>
-                                    </StackPanel>
-                                    <TextBlock Name="CarouselStatus" Text="Загрузка карусели…"
-                                               Foreground="White" FontStyle="Italic" FontSize="11"
-                                               VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-                        </Grid>
+                        <Border Background="#EEF2F8"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Список противников" FontWeight="Bold"
+                                       Background="#c27461" Foreground="#FFFFFF"/>
+                            <Button DockPanel.Dock="Bottom" Background="#c27461" Foreground="#FFFFFF"
+                                    BorderBrush="#c27461" Content="Удалить"
+                                    Name="RemoveButton" Click="RemoveButton_Click"/>
+                            <ListBox Name="EnemiesListBox" SelectionChanged="EnemiesListBox_SelectionChanged"/>
+                        </DockPanel>
                     </Grid>
 
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20 0 0 0" Width="220">
-                        <TextBlock Name="UpgradeCostText" Text="Улучшить урон: 100"
-                                   HorizontalAlignment="Center" Foreground="#1E2430" Margin="0 0 0 4"/>
-                        <Button Name="UpgradeButton" Content="Улучшить урон"
-                                Click="UpgradeButton_Click"
-                                Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
-
-                        <TextBlock Name="CooldownUpgradeCostText" Text="Улучшить перезарядку: 150"
-                                   HorizontalAlignment="Center" Foreground="#1E2430" Margin="0 8 0 4"/>
-                        <Button Name="CooldownUpgradeButton" Content="Улучшить перезарядку"
-                                Click="CooldownUpgradeButton_Click"
-                                Background="#c27461" Foreground="#FFFFFF" BorderBrush="#c27461"/>
-
-                        <Button Name="StartGameButton" Content="Начать игру"
-                                Click="StartGameButton_Click"
-                                Foreground="#c27461" Margin="0 8 0 0"/>
-
-                        <Button Name="SaveProgressButton" Content="Сохранить прогресс"
-                                Click="SaveProgressButton_Click"
-                                Foreground="#c27461"/>
-                        <Button Name="LoadProgressButton" Content="Загрузить прогресс"
-                                Click="LoadProgressButton_Click"
-                                Foreground="#c27461"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- РЕДАКТОР -->
-            <Grid Grid.Row="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="4*"/>
-                    <ColumnDefinition Width="1*"/>
-                    <ColumnDefinition Width="12*"/>
-                    <ColumnDefinition Width="1*"/>
-                    <ColumnDefinition Width="4*"/>
-                </Grid.ColumnDefinitions>
-
-                <Grid Grid.Column="0">
-                    <Border Background="#EEF2F8"/>
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Список противников" FontWeight="Bold"
-                                   Background="#c27461" Foreground="#FFFFFF"/>
-                        <Button DockPanel.Dock="Bottom" Background="#c27461" Foreground="#FFFFFF"
-                                BorderBrush="#c27461" Content="Удалить"
-                                Name="RemoveButton" Click="RemoveButton_Click"/>
-                        <ListBox Name="EnemiesListBox" SelectionChanged="EnemiesListBox_SelectionChanged"/>
-                    </DockPanel>
-                </Grid>
-
-                <Grid Grid.Column="2">
-                    <Border Background="#F8FAFD"/>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <Grid>
+                    <Grid Grid.Column="2">
+                        <Border Background="#F8FAFD"/>
+                        <Grid VerticalAlignment="Top">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/>
                                 <ColumnDefinition Width="8"/>
@@ -286,6 +339,7 @@
                                 <Image Name="MainEnemyIcon" Stretch="Uniform" Margin="6"/>
                             </Border>
 
+                            <!-- ВОТ ОНИ, КНОПКИ РЕДАКТОРА -->
                             <Grid Grid.Row="13" Grid.ColumnSpan="3" Margin="0 6 0 0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition/>
@@ -310,27 +364,28 @@
                                         Foreground="#c27461"/>
                             </Grid>
                         </Grid>
-                    </ScrollViewer>
-                </Grid>
+                    </Grid>
 
-                <Grid Grid.Column="4">
-                    <Border Background="#EEF2F8"/>
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Иконки" FontWeight="Bold"
-                                   Background="#c27461" Foreground="#FFFFFF"/>
-                        <ListBox Name="IconsListBox" SelectionChanged="IconsListBox_SelectionChanged"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel/>
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                        </ListBox>
-                    </DockPanel>
+                    <Grid Grid.Column="4">
+                        <Border Background="#EEF2F8"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Иконки" FontWeight="Bold"
+                                       Background="#c27461" Foreground="#FFFFFF"/>
+                            <ListBox Name="IconsListBox" SelectionChanged="IconsListBox_SelectionChanged"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                            </ListBox>
+                        </DockPanel>
+                    </Grid>
                 </Grid>
             </Grid>
-        </Grid>
+        </Viewbox>
 
+        <!-- Оверлей мема -->
         <Grid Name="MemeOverlay" Background="#000000" Visibility="Collapsed" Panel.ZIndex="100">
             <Image Name="MemeImage" Stretch="Uniform"/>
         </Grid>

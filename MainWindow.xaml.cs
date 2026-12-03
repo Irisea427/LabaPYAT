@@ -49,7 +49,10 @@ namespace LabaPYAT
         private const double CarouselTileSize = 100;
         private const double CarouselTileMargin = 5;
         private const double CarouselItemWidth = CarouselTileSize + 2 * CarouselTileMargin;
-        private const int CarouselVisibleCount = 4;
+
+        // Видео
+        private List<string> videoPlaylist = new List<string>();
+        private int videoIndex = 0;
 
         public MainWindow()
         {
@@ -61,7 +64,6 @@ namespace LabaPYAT
             memeTimer = new DispatcherTimer();
             memeTimer.Tick += MemeTimer_Tick;
 
-            // Лаба 5: контроллер + подписка на события
             controller = new CController(new Size(220, 200));
             controller.addObject += AddObjectInScene;
             controller.removeObject += RemoveObjectFromScene;
@@ -71,12 +73,142 @@ namespace LabaPYAT
             controller.EnemyDamaged += OnEnemyDamaged;
 
             Loaded += (_, _) =>
+            {
                 Dispatcher.BeginInvoke(new Action(InitMemeCarousel), DispatcherPriority.Loaded);
+                Dispatcher.BeginInvoke(new Action(InitVideoPlaylist), DispatcherPriority.Loaded);
+            };
 
-            Closed += (_, _) => { try { carouselTimer?.Stop(); } catch { } };
+            Closed += (_, _) =>
+            {
+                try { carouselTimer?.Stop(); } catch { }
+                try { BgVideo.Stop(); BgVideo.Close(); } catch { }
+            };
         }
 
-        // ---------- Обработчики событий (Лаба 5) ----------
+        // ===================== ВИДЕО =====================
+
+        private void InitVideoPlaylist()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string[] candidates =
+                {
+                    baseDir,
+                    Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..")),
+                    Directory.GetCurrentDirectory(),
+                };
+
+                var found = new List<(string path, int num)>();
+                foreach (var dir in candidates.Distinct())
+                {
+                    if (!Directory.Exists(dir)) continue;
+                    foreach (var f in Directory.GetFiles(dir))
+                    {
+                        string name = Path.GetFileNameWithoutExtension(f);
+                        string ext = Path.GetExtension(f).ToLowerInvariant();
+                        if (ext != ".mp4" && ext != ".wmv" && ext != ".avi" && ext != ".mkv") continue;
+                        if (!name.StartsWith("video", StringComparison.OrdinalIgnoreCase)) continue;
+                        string numPart = name.Substring(5);
+                        if (int.TryParse(numPart, out int n))
+                            found.Add((f, n));
+                    }
+                    if (found.Count > 0) break;
+                }
+
+                videoPlaylist = found.OrderBy(x => x.num).Select(x => x.path).ToList();
+
+                if (videoPlaylist.Count > 0)
+                {
+                    videoIndex = 0;
+                    PlayCurrentVideo();
+                }
+            }
+            catch { }
+        }
+
+        private void PlayCurrentVideo()
+        {
+            if (videoPlaylist.Count == 0) return;
+            try
+            {
+                BgVideo.Stop();
+                BgVideo.Source = new Uri(videoPlaylist[videoIndex], UriKind.Absolute);
+                BgVideo.IsMuted = MuteBtn.Content?.ToString() == "🔇";
+                BgVideo.Play();
+            }
+            catch { }
+        }
+
+        private void BgVideo_MediaEnded(object sender, RoutedEventArgs e)
+        {
+            if (videoPlaylist.Count == 0) return;
+            videoIndex = (videoIndex + 1) % videoPlaylist.Count;
+            PlayCurrentVideo();
+        }
+
+        private void MuteBtn_Click(object sender, RoutedEventArgs e)
+        {
+            BgVideo.IsMuted = !BgVideo.IsMuted;
+            MuteBtn.Content = BgVideo.IsMuted ? "🔇" : "🔊";
+        }
+
+        private void NextVideoBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (videoPlaylist.Count == 0) return;
+            videoIndex = (videoIndex + 1) % videoPlaylist.Count;
+            PlayCurrentVideo();
+        }
+
+        // ===================== САБВЕЙ (отдельное окно) =====================
+
+        private SubwayWindow? subwayWindow;
+
+        private void SubwayButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (subwayWindow != null && subwayWindow.IsVisible)
+            {
+                subwayWindow.Activate();
+                return;
+            }
+            subwayWindow = new SubwayWindow { Owner = this };
+            subwayWindow.Closed += (_, _) => subwayWindow = null;
+            subwayWindow.Show();
+        }
+
+        // ===================== ЛУДКА =====================
+
+        private void RouletteButton_Click(object sender, RoutedEventArgs e)
+        {
+            var memes = FindMemeFiles();
+            var roulette = new RouletteWindow(memes) { Owner = this };
+
+            if (roulette.ShowDialog() == true)
+            {
+                string winPath = roulette.ResultImagePath;
+                if (File.Exists(winPath))
+                {
+                    var bmp = TryLoadThumbnail(winPath, 100);
+                    if (bmp != null)
+                    {
+                        carouselImages.Add(bmp);
+                        EnsureCarouselFilled();
+                    }
+
+                    MemeImage.Source = LoadBitmap(winPath);
+                    MemeOverlay.Visibility = Visibility.Visible;
+                    MemeOverlay.Opacity = 1.0;
+
+                    double stayMs = 300 + random.NextDouble() * 200;
+                    memeTimer.Interval = TimeSpan.FromMilliseconds(stayMs);
+                    memeTimer.Start();
+
+                    memeQueue.Insert(0, winPath);
+                }
+            }
+        }
+
+        // ===================== Обработчики событий (Лаба 5) =====================
 
         public void AddObjectInScene(object sender, CControllerEventArgs e)
         {
@@ -116,7 +248,7 @@ namespace LabaPYAT
             UpdateGameUI();
         }
 
-        // ---------- Игра ----------
+        // ===================== Игра =====================
 
         private void StartGameButton_Click(object sender, RoutedEventArgs e)
         {
@@ -229,29 +361,15 @@ namespace LabaPYAT
         {
             try
             {
-                string[] candidates =
+                string? full = FindSoundPath(soundName) ?? FindSoundPath("hit.wav");
+                if (full != null)
                 {
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Sounds", soundName),
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "Sounds", soundName),
-                    Path.Combine(Directory.GetCurrentDirectory(), "Sounds", soundName),
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Sounds", "hit.wav"),
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "Sounds", "hit.wav"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "Sounds", "hit.wav")
-                };
-
-                foreach (var candidate in candidates)
-                {
-                    string full = Path.GetFullPath(candidate);
-                    if (File.Exists(full))
-                    {
-                        var mp = new MediaPlayer();
-                        mp.Open(new Uri(full, UriKind.Absolute));
-                        mp.Play();
-                        activeSoundPlayers.Add(mp);
-                        mp.MediaEnded += SoundEnded;
-                        mp.MediaFailed += SoundEnded;
-                        return;
-                    }
+                    var mp = new MediaPlayer();
+                    mp.Open(new Uri(full, UriKind.Absolute));
+                    mp.Play();
+                    activeSoundPlayers.Add(mp);
+                    mp.MediaEnded += SoundEnded;
+                    mp.MediaFailed += SoundEnded;
                 }
             }
             catch { }
@@ -266,7 +384,7 @@ namespace LabaPYAT
             activeSoundPlayers.Remove(mp);
         }
 
-        // ---------- Мем-кнопка ----------
+        // ===================== МЕМ-КНОПКА =====================
 
         private void MemeButton_Click(object sender, RoutedEventArgs e)
         {
@@ -286,7 +404,6 @@ namespace LabaPYAT
                 return;
             }
 
-            // Отменяем любую текущую анимацию затухания от прошлого клика
             memeGeneration++;
             memeTimer.Stop();
             MemeOverlay.BeginAnimation(UIElement.OpacityProperty, null);
@@ -295,8 +412,7 @@ namespace LabaPYAT
             MemeImage.Source = bmp;
             MemeOverlay.Visibility = Visibility.Visible;
 
-            // «Показ» — случайно 1..2 секунды
-            double stayMs = 1000 + random.NextDouble() * 1000;
+            double stayMs = 300 + random.NextDouble() * 200;
             memeTimer.Interval = TimeSpan.FromMilliseconds(stayMs);
             memeTimer.Start();
         }
@@ -304,12 +420,8 @@ namespace LabaPYAT
         private void MemeTimer_Tick(object? sender, EventArgs e)
         {
             memeTimer.Stop();
-
             int gen = memeGeneration;
-
-            // «Затухание» — случайно 0.6..1.2 секунды
             double fadeSec = 0.6 + random.NextDouble() * 0.6;
-
             var fade = new DoubleAnimation
             {
                 From = 1.0,
@@ -317,7 +429,6 @@ namespace LabaPYAT
                 Duration = TimeSpan.FromSeconds(fadeSec),
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
             };
-
             fade.Completed += (_, _) =>
             {
                 if (gen != memeGeneration) return;
@@ -329,7 +440,6 @@ namespace LabaPYAT
                 }
                 catch { }
             };
-
             MemeOverlay.BeginAnimation(UIElement.OpacityProperty, fade);
         }
 
@@ -340,22 +450,37 @@ namespace LabaPYAT
             foreach (var ms in memeSoundStreams) { try { ms.Dispose(); } catch { } }
             memeSoundStreams.Clear();
 
-            string? full = FindSoundPath("Mem.wav") ?? FindSoundPath("hit.wav");
+            string? memSoundsDir = FindSoundPath("memSounds");
+            string? full = null;
+
+            if (memSoundsDir != null && Directory.Exists(memSoundsDir))
+            {
+                var files = Directory.GetFiles(memSoundsDir, "*.wav");
+                if (files.Length > 0) full = files[random.Next(files.Length)];
+            }
+
+            if (full == null) full = FindSoundPath("Mem.wav") ?? FindSoundPath("hit.wav");
             if (full == null) return;
 
             try
             {
                 byte[] data = File.ReadAllBytes(full);
                 bool isWav = data.Length > 44
-                    && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
-                    && data[8] == 'W' && data[9] == 'A' && data[10] == 'V' && data[11] == 'E'
-                    && data[12] == 'f' && data[13] == 'm' && data[14] == 't' && data[15] == ' ';
+                    && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F';
 
-                if (!isWav) { PlaySoundFile("Mem.wav"); return; }
+                if (!isWav)
+                {
+                    PlaySoundFile(Path.GetFileName(full));
+                    return;
+                }
 
                 int origRate = BitConverter.ToInt32(data, 24);
                 short blockAlign = BitConverter.ToInt16(data, 32);
-                if (origRate <= 0 || blockAlign <= 0) { PlaySoundFile("Mem.wav"); return; }
+                if (origRate <= 0 || blockAlign <= 0)
+                {
+                    PlaySoundFile(Path.GetFileName(full));
+                    return;
+                }
 
                 double ratio = MemeSoundMinRate + random.NextDouble() * (MemeSoundMaxRate - MemeSoundMinRate);
                 int newRate = Math.Max(1000, (int)Math.Round(origRate * ratio));
@@ -374,62 +499,44 @@ namespace LabaPYAT
                 memeSoundPlayers.Add(sp);
                 memeSoundStreams.Add(ms);
             }
-            catch { try { PlaySoundFile("Mem.wav"); } catch { } }
+            catch
+            {
+                try { PlaySoundFile(Path.GetFileName(full)); } catch { }
+            }
         }
 
-        private string? FindSoundPath(string soundName)
+        private string? FindSoundPath(string fileName)
         {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             string[] candidates =
             {
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Sounds", soundName),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "Sounds", soundName),
-                Path.Combine(Directory.GetCurrentDirectory(), "Sounds", soundName),
+                Path.Combine(baseDir, "Sounds", fileName),
+                Path.Combine(baseDir, "..", "..", "..", "Sounds", fileName),
+                Path.Combine(Directory.GetCurrentDirectory(), "Sounds", fileName),
+                Path.Combine(baseDir, fileName),
+                Path.Combine(baseDir, "..", "..", "..", fileName),
             };
             foreach (var c in candidates)
             {
                 string full = Path.GetFullPath(c);
-                if (File.Exists(full)) return full;
+                if (File.Exists(full) || Directory.Exists(full)) return full;
             }
             return null;
         }
 
-        private string? GetNextMemePath()
-        {
-            if (memeQueue.Count == 0)
-            {
-                var files = FindMemeFiles();
-                if (files.Count == 0) return null;
-                Shuffle(files);
-                memeQueue = files;
-            }
-            string next = memeQueue[0];
-            memeQueue.RemoveAt(0);
-            return next;
-        }
+        // ===================== Карусель мемов =====================
 
-        // ---------- Карусель мемов ----------
-
-        private void CarouselHostGrid_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            // Если окно развернули на весь экран, досыпаем мемы, чтобы не было пустоты
-            EnsureCarouselFilled();
-        }
+        private void CarouselHostGrid_SizeChanged(object sender, SizeChangedEventArgs e) => EnsureCarouselFilled();
 
         private void EnsureCarouselFilled()
         {
             if (carouselImages.Count <= 1) return;
-
-            double availableWidth = 600; // на случай, если ActualWidth ещё не посчитался
+            double availableWidth = 600;
             if (CarouselHostGrid != null && CarouselHostGrid.ActualWidth > 0)
                 availableWidth = CarouselHostGrid.ActualWidth;
 
-            // +2 плитки сверху, чтобы точно заполнить край
             int neededCount = (int)Math.Ceiling(availableWidth / CarouselItemWidth) + 2;
-
-            while (CarouselStrip.Children.Count < neededCount)
-            {
-                AddNextCarouselItem();
-            }
+            while (CarouselStrip.Children.Count < neededCount) AddNextCarouselItem();
         }
 
         private void InitMemeCarousel()
@@ -463,18 +570,13 @@ namespace LabaPYAT
                 if (decodeWidth < 112) decodeWidth = 112;
 
                 var thumbs = new BitmapImage?[files.Count];
-                var opts = new ParallelOptions
-                {
-                    MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
-                };
-                Parallel.For(0, files.Count, opts, i =>
-                {
-                    thumbs[i] = TryLoadThumbnail(files[i], decodeWidth);
-                });
+                Parallel.For(0, files.Count,
+                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
+                    {
+                        thumbs[i] = TryLoadThumbnail(files[i], decodeWidth);
+                    });
 
-                foreach (var bmp in thumbs)
-                    if (bmp != null) carouselImages.Add(bmp);
-
+                foreach (var bmp in thumbs) if (bmp != null) carouselImages.Add(bmp);
                 if (carouselImages.Count == 0)
                 {
                     CarouselStatus.Text = "Не удалось загрузить ни одной картинки из Meme";
@@ -483,13 +585,9 @@ namespace LabaPYAT
                 }
 
                 CarouselStatus.Visibility = Visibility.Collapsed;
-
-                // Заполняем стартовый набор
                 EnsureCarouselFilled();
 
-                if (carouselImages.Count <= 1)
-                    return;
-
+                if (carouselImages.Count <= 1) return;
                 carouselTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
                 carouselTimer.Tick += (_, _) => SlideCarousel();
                 carouselTimer.Start();
@@ -508,7 +606,6 @@ namespace LabaPYAT
         private void AddNextCarouselItem()
         {
             if (carouselImages.Count == 0) return;
-
             var bmp = carouselImages[carouselNextIndex % carouselImages.Count];
             carouselNextIndex++;
 
@@ -519,7 +616,7 @@ namespace LabaPYAT
                 Height = CarouselTileSize,
                 Stretch = Stretch.Uniform,
                 StretchDirection = StretchDirection.DownOnly,
-                SnapsToDevicePixels = true,
+                SnapsToDevicePixels = true
             };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
 
@@ -531,15 +628,14 @@ namespace LabaPYAT
                 Margin = new Thickness(CarouselTileMargin, 0, CarouselTileMargin, 0),
                 ClipToBounds = true,
                 Background = Brushes.Black,
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(4)
             };
             CarouselStrip.Children.Add(border);
         }
 
         private void SlideCarousel()
         {
-            if (CarouselStrip.Children.Count == 0) return;
-            if (carouselImages.Count <= 1) return;
+            if (CarouselStrip.Children.Count == 0 || carouselImages.Count <= 1) return;
 
             var anim = new DoubleAnimation
             {
@@ -552,13 +648,9 @@ namespace LabaPYAT
             {
                 try
                 {
-                    if (CarouselStrip.Children.Count > 0)
-                        CarouselStrip.Children.RemoveAt(0);
+                    if (CarouselStrip.Children.Count > 0) CarouselStrip.Children.RemoveAt(0);
                     AddNextCarouselItem();
-
-                    // После добавления проверяем, не развернули ли окно ещё шире
                     EnsureCarouselFilled();
-
                     CarouselTransform.BeginAnimation(TranslateTransform.XProperty, null);
                     CarouselTransform.X = 0;
                 }
@@ -567,19 +659,18 @@ namespace LabaPYAT
             CarouselTransform.BeginAnimation(TranslateTransform.XProperty, anim);
         }
 
-        // ---------- Поиск мемов ----------
+        // ===================== Поиск мемов =====================
 
         private List<string> FindMemeFiles()
         {
             try
             {
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-
                 string[] folders =
                 {
                     Path.Combine(baseDir, "Meme"),
                     Path.Combine(baseDir, "..", "..", "..", "Meme"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "Meme"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "Meme")
                 };
                 foreach (var folder in folders)
                 {
@@ -594,11 +685,7 @@ namespace LabaPYAT
                     if (files.Count > 0) return files;
                 }
 
-                string[] roots =
-                {
-                    Path.Combine(baseDir, "..", "..", ".."),
-                    baseDir,
-                };
+                string[] roots = { Path.Combine(baseDir, "..", "..", ".."), baseDir };
                 foreach (var root in roots)
                 {
                     string full;
@@ -614,8 +701,21 @@ namespace LabaPYAT
                 }
             }
             catch { }
-
             return new List<string>();
+        }
+
+        private string? GetNextMemePath()
+        {
+            if (memeQueue.Count == 0)
+            {
+                var files = FindMemeFiles();
+                if (files.Count == 0) return null;
+                Shuffle(files);
+                memeQueue = files;
+            }
+            string next = memeQueue[0];
+            memeQueue.RemoveAt(0);
+            return next;
         }
 
         private void Shuffle<T>(IList<T> list)
@@ -678,7 +778,7 @@ namespace LabaPYAT
             catch { return null; }
         }
 
-        // ---------- Апгрейды и сохранение ----------
+        // ===================== Апгрейды и сохранение =====================
 
         private void UpgradeButton_Click(object sender, RoutedEventArgs e)
         {
@@ -757,7 +857,7 @@ namespace LabaPYAT
             }
         }
 
-        // ---------- Редактор противников ----------
+        // ===================== Редактор противников =====================
 
         private void TypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -935,7 +1035,7 @@ namespace LabaPYAT
             if (TypeComboBox != null) TypeComboBox.SelectedIndex = 0;
         }
 
-        // ---------- Иконки ----------
+        // ===================== Иконки =====================
 
         private void LoadIconsButton_Click(object sender, RoutedEventArgs e)
         {
@@ -1000,7 +1100,7 @@ namespace LabaPYAT
             }
         }
 
-        // ---------- JSON ----------
+        // ===================== JSON =====================
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {

@@ -1,0 +1,69 @@
+﻿<Window x:Class="LabaPYAT.RouletteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LUDKA 3000" Height="450" Width="800"
+        WindowStartupLocation="CenterOwner" Background="#1E2430"
+        ResizeMode="NoResize" ShowInTaskbar="False">
+
+    <Grid>
+        <!-- Основной интерфейс -->
+        <Grid Name="MainPanel">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Зона рулетки -->
+            <Border Margin="10" Background="#12151C" CornerRadius="8" ClipToBounds="True">
+                <Grid>
+                    <!-- Красная линия по центру -->
+                    <Rectangle Width="4" Fill="Red" HorizontalAlignment="Center"
+                               Panel.ZIndex="10" Margin="0 10 0 10"/>
+
+                    <Canvas Name="RouletteCanvas" ClipToBounds="True">
+                        <StackPanel Name="RouletteStrip" Orientation="Horizontal" Canvas.Top="55">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform x:Name="RouletteTransform" X="0"/>
+                            </StackPanel.RenderTransform>
+                        </StackPanel>
+                    </Canvas>
+                </Grid>
+            </Border>
+
+            <!-- Зона Drop & Кнопка & Шанс -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal"
+                        HorizontalAlignment="Center" Margin="0 0 0 15">
+                <Border Name="DropZone" Width="150" Height="80" Background="#2A3140"
+                        BorderBrush="#c27461" BorderThickness="2" CornerRadius="6" Margin="0 0 20 0"
+                        AllowDrop="True" Drop="DropZone_Drop" DragOver="DropZone_DragOver">
+                    <Grid>
+                        <TextBlock Name="DropZoneText" Text="Перетащи картинку сюда"
+                                   Foreground="#80FFFFFF" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" TextAlignment="Center"
+                                   TextWrapping="Wrap" FontSize="10"/>
+                        <Image Name="DroppedImagePreview" Stretch="UniformToFill"/>
+                    </Grid>
+                </Border>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Name="ChanceText" Text="Шанс: -" Foreground="Gold"
+                               FontSize="18" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0 0 0 10"/>
+                    <Button Name="SpinButton" Content="КРУТИТЬ" FontSize="20" FontWeight="Bold"
+                            Width="150" Height="50" Background="#c27461" Foreground="White"
+                            BorderThickness="0" Cursor="Hand"
+                            Click="SpinButton_Click" IsEnabled="False"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- Оверлей проигрыша (Огонь и взрыв) -->
+        <Grid Name="LoseOverlay" Visibility="Collapsed" Background="#80000000">
+            <Image Name="FireImage" Stretch="Uniform" Opacity="0.9">
+                <Image.RenderTransform>
+                    <ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1" ScaleY="1"/>
+                </Image.RenderTransform>
+            </Image>
+        </Grid>
+    </Grid>
+</Window>

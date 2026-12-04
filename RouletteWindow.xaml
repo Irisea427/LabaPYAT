@@ -65,5 +65,14 @@
                 </Image.RenderTransform>
             </Image>
         </Grid>
+        <Image Name="LohImage"
+       Width="200"
+       Height="200"
+       Stretch="Uniform"
+       HorizontalAlignment="Left"
+       VerticalAlignment="Bottom"
+       Margin="20"
+       Visibility="Collapsed"
+       Panel.ZIndex="100"/>
     </Grid>
 </Window>

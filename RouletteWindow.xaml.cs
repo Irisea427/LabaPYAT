@@ -64,7 +64,6 @@ namespace LabaPYAT
             SpinButton.IsEnabled = false;
             DropZone.IsEnabled = false;
 
-            // Шансы (как в твоей версии)
             int[] chances = { 42, 52, 67, 34, 69, 1, 0 };
             int winChance = chances[rng.Next(chances.Length)];
             ChanceText.Text = $"Шанс выигрыша: {winChance}%";
@@ -85,7 +84,6 @@ namespace LabaPYAT
                     sequence.Add(droppedFilePath);
             }
 
-            // Перемешиваем барабан (Фишер-Йетс)
             for (int i = sequence.Count - 1; i > 0; i--)
             {
                 int j = rng.Next(i + 1);
@@ -94,13 +92,11 @@ namespace LabaPYAT
                 sequence[j] = temp;
             }
 
-            // Выбираем точку остановки
             int stopIndex = rng.Next(totalItems - 20, totalItems - 2);
             string finalImage = sequence[stopIndex];
 
             IsWin = (finalImage == droppedFilePath);
 
-            // Заполняем визуальную ленту
             RouletteStrip.Children.Clear();
             foreach (var imgPath in sequence)
             {
@@ -122,7 +118,6 @@ namespace LabaPYAT
                 RouletteStrip.Children.Add(border);
             }
 
-            // Вычисляем точку остановки
             double itemWidth = 130;
             double centerX = RouletteCanvas.ActualWidth / 2;
             if (centerX <= 0) centerX = 400;
@@ -145,7 +140,7 @@ namespace LabaPYAT
         {
             if (IsWin)
             {
-                PlaySound("URA.wav");
+                PlaySound("Sounds/ura.wav");
 
                 var winTimer = new System.Windows.Threading.DispatcherTimer
                 {
@@ -164,32 +159,93 @@ namespace LabaPYAT
             {
                 LoseOverlay.Visibility = Visibility.Visible;
 
-                string firePath = FindFile("agon.gif") ?? FindFile("agon.png");
+                // === ОГОНЬ (без изменений) ===
+                string? firePath = FindFile("agon.png") ?? FindFile("agon.gif");
+                System.Diagnostics.Debug.WriteLine($"[Fire] Ищу agon.png/gif, найден: {firePath ?? "НЕТ"}");
+
                 if (firePath != null)
                 {
-                    FireImage.Source = new BitmapImage(new Uri(firePath));
-                    var pulse = new DoubleAnimation
+                    try
                     {
-                        From = 1.0,
-                        To = 1.1,
-                        Duration = TimeSpan.FromMilliseconds(300),
-                        AutoReverse = true,
-                        RepeatBehavior = RepeatBehavior.Forever
-                    };
-                    var scale = FireImage.RenderTransform as ScaleTransform;
-                    if (scale != null)
+                        var bmp = new BitmapImage();
+                        bmp.BeginInit();
+                        bmp.CacheOption = BitmapCacheOption.OnLoad;
+                        bmp.UriSource = new Uri(firePath, UriKind.Absolute);
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        FireImage.Source = bmp;
+
+                        var scale = FireImage.RenderTransform as ScaleTransform;
+                        if (scale != null)
+                        {
+                            var pulse = new DoubleAnimation
+                            {
+                                From = 1.0,
+                                To = 1.15,
+                                Duration = TimeSpan.FromMilliseconds(400),
+                                AutoReverse = true,
+                                RepeatBehavior = RepeatBehavior.Forever,
+                                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                            };
+                            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
+                            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
+                        }
+
+                        var flicker = new DoubleAnimation
+                        {
+                            From = 0.75,
+                            To = 1.0,
+                            Duration = TimeSpan.FromMilliseconds(120),
+                            AutoReverse = true,
+                            RepeatBehavior = RepeatBehavior.Forever
+                        };
+                        FireImage.BeginAnimation(OpacityProperty, flicker);
+                    }
+                    catch (Exception ex)
                     {
-                        scale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
-                        scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
+                        System.Diagnostics.Debug.WriteLine($"[Fire] Ошибка загрузки: {ex.Message}");
                     }
                 }
 
-                PlaySound("vzriv.wav");
-                System.Threading.Tasks.Task.Delay(200).ContinueWith(_ =>
-                {
-                    Dispatcher.Invoke(() => PlaySound("loh.wav"));
-                });
+                // === НОВОЕ: loh.jpg в левом нижнем углу ===
+                string? lohPath = FindFile("loh.jpg") ?? FindFile("loh.png");
+                System.Diagnostics.Debug.WriteLine($"[Loh] Ищу loh.jpg, найден: {lohPath ?? "НЕТ"}");
 
+                if (lohPath != null)
+                {
+                    try
+                    {
+                        var bmp = new BitmapImage();
+                        bmp.BeginInit();
+                        bmp.CacheOption = BitmapCacheOption.OnLoad;
+                        bmp.UriSource = new Uri(lohPath, UriKind.Absolute);
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        LohImage.Source = bmp;
+                        LohImage.Visibility = Visibility.Visible;
+
+                        // Скрыть через 4 секунды
+                        var lohTimer = new System.Windows.Threading.DispatcherTimer
+                        {
+                            Interval = TimeSpan.FromSeconds(4)
+                        };
+                        lohTimer.Tick += (s, e) =>
+                        {
+                            lohTimer.Stop();
+                            LohImage.Visibility = Visibility.Collapsed;
+                        };
+                        lohTimer.Start();
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[Loh] Ошибка загрузки: {ex.Message}");
+                    }
+                }
+
+                // === ЗВУК: loh.wav СРАЗУ ===
+                PlaySound("Sounds/loh.wav");
+
+                // Закрытие через 3.5 с
                 var timer = new System.Windows.Threading.DispatcherTimer
                 {
                     Interval = TimeSpan.FromSeconds(3.5)
@@ -222,35 +278,52 @@ namespace LabaPYAT
 
         private void PlaySound(string name)
         {
-            string? path = FindFile(Path.Combine("Sounds", name));
-            if (path != null)
+            string? path = FindFile(name);
+            if (path == null)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Sound] НЕ НАЙДЕН: {name}");
+                return;
+            }
+            System.Diagnostics.Debug.WriteLine($"[Sound] Играю: {path}");
+
+            try
             {
                 var mp = new MediaPlayer();
-                mp.Open(new Uri(path, UriKind.Absolute));
-                mp.Play();
                 activePlayers.Add(mp);
-                mp.MediaEnded += (s, e) =>
-                {
-                    mp.Close();
-                    activePlayers.Remove(mp);
-                };
+
+                mp.MediaEnded += (s, e) => { try { mp.Close(); } catch { } activePlayers.Remove(mp); };
                 mp.MediaFailed += (s, e) =>
                 {
-                    mp.Close();
+                    System.Diagnostics.Debug.WriteLine($"[Sound] FAIL: {name} — {e.ErrorException?.Message}");
+                    try { mp.Close(); } catch { }
                     activePlayers.Remove(mp);
                 };
+                mp.MediaOpened += (s, e) => { mp.Position = TimeSpan.Zero; mp.Play(); };
+
+                mp.Open(new Uri(path, UriKind.Absolute));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Sound] EX: {ex.Message}");
             }
         }
 
         private string? FindFile(string name)
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string[] candidates =
+            string cwd = Directory.GetCurrentDirectory();
+
+            var candidates = new List<string>
             {
                 Path.Combine(baseDir, name),
-                Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", name)),
-                Path.Combine(Directory.GetCurrentDirectory(), name),
+                Path.Combine(cwd, name),
+                Path.Combine(baseDir, "..", "..", "..", name),
+                Path.Combine(baseDir, "..", "..", "..", "..", name),
+                Path.Combine(baseDir, "..", "..", "..", "..", "..", name),
+                Path.Combine(cwd, "..", "..", name),
+                Path.Combine(cwd, "..", "..", "..", name),
             };
+
             foreach (var c in candidates)
             {
                 try

@@ -47,32 +47,28 @@
 
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Name="ChanceText" Text="Шанс: -" Foreground="Gold"
-                               FontSize="18" FontWeight="Bold"
-                               HorizontalAlignment="Center" Margin="0 0 0 10"/>
+                               FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"
+                               Margin="0 0 0 10"/>
                     <Button Name="SpinButton" Content="КРУТИТЬ" FontSize="20" FontWeight="Bold"
                             Width="150" Height="50" Background="#c27461" Foreground="White"
-                            BorderThickness="0" Cursor="Hand"
-                            Click="SpinButton_Click" IsEnabled="False"/>
+                            BorderThickness="0" Cursor="Hand" Click="SpinButton_Click"
+                            IsEnabled="False"/>
                 </StackPanel>
             </StackPanel>
         </Grid>
 
-        <!-- Оверлей проигрыша (Огонь и взрыв) -->
+        <!-- Оверлей проигрыша (Огонь и loh.jpg) -->
         <Grid Name="LoseOverlay" Visibility="Collapsed" Background="#80000000">
+            <!-- Фон (Огонь) -->
             <Image Name="FireImage" Stretch="Uniform" Opacity="0.9">
                 <Image.RenderTransform>
                     <ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1" ScaleY="1"/>
                 </Image.RenderTransform>
             </Image>
+
+            <!-- Картинка loh.jpg поверх огня -->
+            <Image Name="LohImage" Stretch="Uniform" Width="450" 
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="10"/>
         </Grid>
-        <Image Name="LohImage"
-       Width="200"
-       Height="200"
-       Stretch="Uniform"
-       HorizontalAlignment="Left"
-       VerticalAlignment="Bottom"
-       Margin="20"
-       Visibility="Collapsed"
-       Panel.ZIndex="100"/>
     </Grid>
 </Window>

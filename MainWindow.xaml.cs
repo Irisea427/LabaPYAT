@@ -54,6 +54,10 @@ namespace LabaPYAT
         private List<string> videoPlaylist = new List<string>();
         private int videoIndex = 0;
 
+        // Дополнительные окна
+        private SubwayWindow? subwayWindow;
+        private WebGameWindow? fnaf1Window;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -82,7 +86,22 @@ namespace LabaPYAT
             {
                 try { carouselTimer?.Stop(); } catch { }
                 try { BgVideo.Stop(); BgVideo.Close(); } catch { }
+                try { fnaf1Window?.Close(); } catch { }
             };
+        }
+
+        // ===================== FNAF 1 =====================
+
+        private void Fnaf1Button_Click(object sender, RoutedEventArgs e)
+        {
+            if (fnaf1Window != null && fnaf1Window.IsVisible)
+            {
+                fnaf1Window.Activate();
+                return;
+            }
+            fnaf1Window = new WebGameWindow("FNAF 1", "https://irv77.github.io/hd_fnaf/1/") { Owner = this };
+            fnaf1Window.Closed += (_, _) => fnaf1Window = null;
+            fnaf1Window.Show();
         }
 
         // ===================== ВИДЕО =====================
@@ -160,9 +179,7 @@ namespace LabaPYAT
             PlayCurrentVideo();
         }
 
-        // ===================== САБВЕЙ (отдельное окно) =====================
-
-        private SubwayWindow? subwayWindow;
+        // ===================== САБВЕЙ =====================
 
         private void SubwayButton_Click(object sender, RoutedEventArgs e)
         {
@@ -176,18 +193,18 @@ namespace LabaPYAT
             subwayWindow.Show();
         }
 
-        // ===================== ЛУДКА =====================
+        // ===================== ЛУДКА (НЕМОДАЛЬНАЯ) =====================
 
         private void RouletteButton_Click(object sender, RoutedEventArgs e)
         {
             var memes = FindMemeFiles();
             var roulette = new RouletteWindow(memes) { Owner = this };
 
-            if (roulette.ShowDialog() == true)
+            roulette.Closed += (s, args) =>
             {
-                string winPath = roulette.ResultImagePath;
-                if (File.Exists(winPath))
+                if (roulette.IsWin && File.Exists(roulette.ResultImagePath))
                 {
+                    string winPath = roulette.ResultImagePath;
                     var bmp = TryLoadThumbnail(winPath, 100);
                     if (bmp != null)
                     {
@@ -205,7 +222,9 @@ namespace LabaPYAT
 
                     memeQueue.Insert(0, winPath);
                 }
-            }
+            };
+
+            roulette.Show();
         }
 
         // ===================== Обработчики событий (Лаба 5) =====================
@@ -815,7 +834,7 @@ namespace LabaPYAT
             var dlg = new OpenFileDialog
             {
                 DefaultExt = ".json",
-                Filter = "JSON files (.json)|*.json"
+                Filter = "JSON files (*.json)|*.json"
             };
             if (dlg.ShowDialog() == true)
             {

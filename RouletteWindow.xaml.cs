@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -16,6 +17,7 @@ namespace LabaPYAT
         private List<string> allMemeFiles;
         private Random rng = new Random();
         private bool isSpinning = false;
+        private bool _isClosed = false;
 
         public bool IsWin { get; private set; } = false;
         public string ResultImagePath { get; private set; } = "";
@@ -25,7 +27,8 @@ namespace LabaPYAT
         public RouletteWindow(List<string> memes)
         {
             InitializeComponent();
-            allMemeFiles = memes ?? new List<string>();
+            allMemeFiles = memes;
+            Closed += (s, e) => _isClosed = true;
         }
 
         // --- Drag & Drop ---
@@ -44,7 +47,7 @@ namespace LabaPYAT
             if (files != null && files.Length > 0)
             {
                 string file = files[0];
-                string ext = Path.GetExtension(file).ToLowerInvariant();
+                string ext = Path.GetExtension(file).ToLower();
                 if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".gif")
                 {
                     droppedFilePath = file;
@@ -132,25 +135,27 @@ namespace LabaPYAT
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
 
-            anim.Completed += (s, ev) => FinishSpin();
+            anim.Completed += (s, ev) =>
+            {
+                if (!_isClosed) FinishSpin();
+            };
             RouletteTransform.BeginAnimation(TranslateTransform.XProperty, anim);
         }
 
         private void FinishSpin()
         {
+            if (_isClosed) return;
+
             if (IsWin)
             {
-                PlaySound("Sounds/ura.wav");
+                PlaySound("URA.wav");
 
-                var winTimer = new System.Windows.Threading.DispatcherTimer
-                {
-                    Interval = TimeSpan.FromSeconds(1.2)
-                };
+                var winTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
                 winTimer.Tick += (s, e) =>
                 {
                     winTimer.Stop();
+                    if (_isClosed) return;
                     ResultImagePath = droppedFilePath;
-                    DialogResult = true;
                     Close();
                 };
                 winTimer.Start();
@@ -159,101 +164,42 @@ namespace LabaPYAT
             {
                 LoseOverlay.Visibility = Visibility.Visible;
 
-                // === ОГОНЬ (без изменений) ===
-                string? firePath = FindFile("agon.png") ?? FindFile("agon.gif");
-                System.Diagnostics.Debug.WriteLine($"[Fire] Ищу agon.png/gif, найден: {firePath ?? "НЕТ"}");
-
+                // 1. Огонь на фоне
+                string firePath = FindFile("agon.gif") ?? FindFile("agon.png");
                 if (firePath != null)
                 {
-                    try
+                    FireImage.Source = new BitmapImage(new Uri(firePath));
+                    var pulse = new DoubleAnimation
                     {
-                        var bmp = new BitmapImage();
-                        bmp.BeginInit();
-                        bmp.CacheOption = BitmapCacheOption.OnLoad;
-                        bmp.UriSource = new Uri(firePath, UriKind.Absolute);
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        FireImage.Source = bmp;
-
-                        var scale = FireImage.RenderTransform as ScaleTransform;
-                        if (scale != null)
-                        {
-                            var pulse = new DoubleAnimation
-                            {
-                                From = 1.0,
-                                To = 1.15,
-                                Duration = TimeSpan.FromMilliseconds(400),
-                                AutoReverse = true,
-                                RepeatBehavior = RepeatBehavior.Forever,
-                                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                            };
-                            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
-                            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
-                        }
-
-                        var flicker = new DoubleAnimation
-                        {
-                            From = 0.75,
-                            To = 1.0,
-                            Duration = TimeSpan.FromMilliseconds(120),
-                            AutoReverse = true,
-                            RepeatBehavior = RepeatBehavior.Forever
-                        };
-                        FireImage.BeginAnimation(OpacityProperty, flicker);
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[Fire] Ошибка загрузки: {ex.Message}");
-                    }
+                        From = 1.0,
+                        To = 1.1,
+                        Duration = TimeSpan.FromMilliseconds(300),
+                        AutoReverse = true,
+                        RepeatBehavior = RepeatBehavior.Forever
+                    };
+                    var scale = FireImage.RenderTransform as ScaleTransform;
+                    scale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
+                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
                 }
 
-                // === НОВОЕ: loh.jpg в левом нижнем углу ===
-                string? lohPath = FindFile("loh.jpg") ?? FindFile("loh.png");
-                System.Diagnostics.Debug.WriteLine($"[Loh] Ищу loh.jpg, найден: {lohPath ?? "НЕТ"}");
-
+                // 2. Картинка loh.jpg поверх огня
+                string lohPath = FindFile("loh.jpg") ?? FindFile("loh.png") ?? FindFile("loh.jpeg");
                 if (lohPath != null)
                 {
-                    try
-                    {
-                        var bmp = new BitmapImage();
-                        bmp.BeginInit();
-                        bmp.CacheOption = BitmapCacheOption.OnLoad;
-                        bmp.UriSource = new Uri(lohPath, UriKind.Absolute);
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        LohImage.Source = bmp;
-                        LohImage.Visibility = Visibility.Visible;
-
-                        // Скрыть через 4 секунды
-                        var lohTimer = new System.Windows.Threading.DispatcherTimer
-                        {
-                            Interval = TimeSpan.FromSeconds(4)
-                        };
-                        lohTimer.Tick += (s, e) =>
-                        {
-                            lohTimer.Stop();
-                            LohImage.Visibility = Visibility.Collapsed;
-                        };
-                        lohTimer.Start();
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[Loh] Ошибка загрузки: {ex.Message}");
-                    }
+                    LohImage.Source = new BitmapImage(new Uri(lohPath));
                 }
 
-                // === ЗВУК: loh.wav СРАЗУ ===
-                PlaySound("Sounds/loh.wav");
-
-                // Закрытие через 3.5 с
-                var timer = new System.Windows.Threading.DispatcherTimer
+                // 3. Звуки (vzriv удален, играет только loh)
+                System.Threading.Tasks.Task.Delay(200).ContinueWith(_ =>
                 {
-                    Interval = TimeSpan.FromSeconds(3.5)
-                };
+                    if (!_isClosed) Dispatcher.Invoke(() => PlaySound("loh.wav"));
+                });
+
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
                 timer.Tick += (s, e) =>
                 {
                     timer.Stop();
-                    DialogResult = false;
+                    if (_isClosed) return;
                     Close();
                 };
                 timer.Start();
@@ -261,7 +207,7 @@ namespace LabaPYAT
         }
 
         // --- Вспомогательные методы ---
-        private static BitmapImage? TryLoad(string path)
+        private static BitmapImage TryLoad(string path)
         {
             try
             {
@@ -278,72 +224,31 @@ namespace LabaPYAT
 
         private void PlaySound(string name)
         {
-            string? path = FindFile(name);
-            if (path == null)
-            {
-                System.Diagnostics.Debug.WriteLine($"[Sound] НЕ НАЙДЕН: {name}");
-                return;
-            }
-            System.Diagnostics.Debug.WriteLine($"[Sound] Играю: {path}");
-
-            try
+            string path = FindFile(Path.Combine("Sounds", name));
+            if (path != null)
             {
                 var mp = new MediaPlayer();
+                mp.Open(new Uri(path));
+                mp.Play();
                 activePlayers.Add(mp);
-
-                mp.MediaEnded += (s, e) => { try { mp.Close(); } catch { } activePlayers.Remove(mp); };
-                mp.MediaFailed += (s, e) =>
-                {
-                    System.Diagnostics.Debug.WriteLine($"[Sound] FAIL: {name} — {e.ErrorException?.Message}");
-                    try { mp.Close(); } catch { }
-                    activePlayers.Remove(mp);
-                };
-                mp.MediaOpened += (s, e) => { mp.Position = TimeSpan.Zero; mp.Play(); };
-
-                mp.Open(new Uri(path, UriKind.Absolute));
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[Sound] EX: {ex.Message}");
+                mp.MediaEnded += (s, e) => { mp.Close(); activePlayers.Remove(mp); };
             }
         }
 
-        private string? FindFile(string name)
+        private string FindFile(string name)
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string cwd = Directory.GetCurrentDirectory();
-
-            var candidates = new List<string>
-            {
+            string[] candidates = {
                 Path.Combine(baseDir, name),
-                Path.Combine(cwd, name),
                 Path.Combine(baseDir, "..", "..", "..", name),
-                Path.Combine(baseDir, "..", "..", "..", "..", name),
-                Path.Combine(baseDir, "..", "..", "..", "..", "..", name),
-                Path.Combine(cwd, "..", "..", name),
-                Path.Combine(cwd, "..", "..", "..", name),
+                Path.Combine(Directory.GetCurrentDirectory(), name)
             };
-
             foreach (var c in candidates)
             {
-                try
-                {
-                    string full = Path.GetFullPath(c);
-                    if (File.Exists(full)) return full;
-                }
-                catch { }
+                string full = Path.GetFullPath(c);
+                if (File.Exists(full)) return full;
             }
             return null;
-        }
-
-        protected override void OnClosed(EventArgs e)
-        {
-            foreach (var mp in activePlayers.ToArray())
-            {
-                try { mp.Close(); } catch { }
-            }
-            activePlayers.Clear();
-            base.OnClosed(e);
         }
     }
 }

@@ -5,6 +5,7 @@
         Background="#fce4ec" FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
+        <!-- ... (все твои стили остаются без изменений) ... -->
         <Style TargetType="TextBox">
             <Setter Property="Background" Value="#50c27461"/>
             <Setter Property="Foreground" Value="#1E2430"/>
@@ -34,13 +35,33 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Увеличили высоту до 980, чтобы нижние кнопки редактора не обрезались -->
         <Viewbox Stretch="Uniform">
             <Grid Margin="8" Width="1160" Height="980">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
+
+                <!-- КНОПКА FNAF 1 (Вкладка слева) -->
+                <Button Name="Fnaf1Button" Click="Fnaf1Button_Click"
+                        Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Width="40" Height="180" Margin="0,0,0,0" Panel.ZIndex="10"
+                        BorderBrush="#111" BorderThickness="1,1,0,1" Cursor="Hand">
+                    <Button.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#1f1f1f" Offset="0.0"/>
+                            <GradientStop Color="#4d4d4d" Offset="0.5"/>
+                            <GradientStop Color="#1f1f1f" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Button.Background>
+
+                    <TextBlock Text="Ф Н А Ф" Foreground="#d4d4d4" FontWeight="Bold"
+                               FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.LayoutTransform>
+                            <RotateTransform Angle="-90"/>
+                        </TextBlock.LayoutTransform>
+                    </TextBlock>
+                </Button>
 
                 <!-- ИГРОВАЯ ПАНЕЛЬ -->
                 <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#c27461" BorderThickness="2"
@@ -89,7 +110,6 @@
                                     <Border BorderBrush="#c27461" BorderThickness="2" Width="240" Height="180"
                                             CornerRadius="4" Margin="0 0 8 0" ClipToBounds="True" Background="Black">
                                         <Viewbox Stretch="Uniform">
-                                            <!-- Звук выключен по умолчанию -->
                                             <MediaElement x:Name="BgVideo"
                                                           Width="240" Height="180"
                                                           LoadedBehavior="Manual"
@@ -101,7 +121,6 @@
                                     </Border>
 
                                     <StackPanel VerticalAlignment="Center">
-                                        <!-- Кнопка показывает, что звук выключен -->
                                         <Button x:Name="MuteBtn" Content="🔇" Click="MuteBtn_Click"
                                                 Padding="6 2" Margin="0 0 0 4" Width="32"
                                                 ToolTip="Включить/выключить звук видео"/>
@@ -339,7 +358,6 @@
                                 <Image Name="MainEnemyIcon" Stretch="Uniform" Margin="6"/>
                             </Border>
 
-                            <!-- ВОТ ОНИ, КНОПКИ РЕДАКТОРА -->
                             <Grid Grid.Row="13" Grid.ColumnSpan="3" Margin="0 6 0 0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition/>
